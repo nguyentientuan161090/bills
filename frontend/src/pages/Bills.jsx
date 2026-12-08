@@ -1,0 +1,404 @@
+/**
+ * Bills Page
+ * Create bills, view bill details, manage adjustments
+ */
+import { useState, useEffect } from 'react';
+import apiService from '../services/api';
+import { formatters } from '../utils/formatters';
+
+function Bills() {
+  const [bills, setBills] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [selectedBill, setSelectedBill] = useState(null);
+  const [billDetails, setBillDetails] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    billing_period: new Date().toISOString().slice(0, 7),
+    electricity_total: '',
+    water_total: '',
+    notes: ''
+  });
+  const [showAdjustmentForm, setShowAdjustmentForm] = useState(false);
+  const [adjustmentData, setAdjustmentData] = useState({
+    room_id: '',
+    amount: '',
+    description: '',
+    type: 'add'  // 'add' or 'subtract'
+  });
+
+  useEffect(() => {
+    fetchRooms();
+    fetchBills();
+  }, []);
+
+  const fetchRooms = async () => {
+    try {
+      const data = await apiService.get('/rooms');
+      setRooms(data);
+    } catch (err) {
+      console.error('Error fetching rooms:', err);
+    }
+  };
+
+  const getRoomName = (roomId) => {
+    const room = rooms.find(r => r.id === roomId);
+    return room ? room.name : roomId;
+  };
+
+  const fetchBills = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await apiService.get('/bills', { limit: 1000 });
+      setBills(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchBillDetails = async (billId) => {
+    try {
+      const data = await apiService.get(`/bills/${billId}`);
+      setBillDetails(data);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleCreateBill = async (e) => {
+    e.preventDefault();
+    try {
+      await apiService.post('/bills', {
+        ...formData,
+        electricity_total: parseFloat(formData.electricity_total),
+        water_total: parseFloat(formData.water_total)
+      });
+      setFormData({
+        billing_period: new Date().toISOString().slice(0, 7),
+        electricity_total: '',
+        water_total: '',
+        notes: ''
+      });
+      setShowForm(false);
+      fetchBills();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleAddAdjustment = async (e) => {
+    e.preventDefault();
+    try {
+      let amount = parseFloat(adjustmentData.amount);
+      // If subtract, make amount negative
+      if (adjustmentData.type === 'subtract') {
+        amount = -Math.abs(amount);
+      }
+
+      await apiService.post(`/bills/${selectedBill}/adjustments`, {
+        room_id: adjustmentData.room_id,
+        amount,
+        description: adjustmentData.description
+      });
+      setAdjustmentData({ room_id: '', amount: '', description: '', type: 'add' });
+      setShowAdjustmentForm(false);
+      fetchBillDetails(selectedBill);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteAdjustment = async (adjId) => {
+    if (confirm('Delete this adjustment?')) {
+      try {
+        await apiService.delete(`/bills/${selectedBill}/adjustments/${adjId}`);
+        fetchBillDetails(selectedBill);
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+  };
+
+  const handleDeleteBill = async (billId) => {
+    if (confirm('Delete this bill and all its shares? You can create a new one after updating meter readings.')) {
+      try {
+        await apiService.delete(`/bills/${billId}`);
+        setSelectedBill(null);
+        setBillDetails(null);
+        fetchBills();
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+  };
+
+  const handleSelectBill = (bill) => {
+    setSelectedBill(bill.id);
+    fetchBillDetails(bill.id);
+  };
+
+  if (loading && bills.length === 0) {
+    return <div className="page-container"><p>Loading...</p></div>;
+  }
+
+  return (
+    <div className="page-container">
+      <h1>Bills Management</h1>
+
+      {error && <div className="error-box"><p>{error}</p></div>}
+
+      <button
+        className="btn btn-primary"
+        onClick={() => setShowForm(!showForm)}
+      >
+        {showForm ? 'Cancel' : '+ Create Bill'}
+      </button>
+
+      {showForm && (
+        <form onSubmit={handleCreateBill} className="form-box">
+          <div className="form-group">
+            <label>Billing Period*</label>
+            <input
+              type="month"
+              value={formData.billing_period}
+              onChange={(e) => setFormData({...formData, billing_period: e.target.value})}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Total Electricity Cost (₫)*</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.electricity_total}
+              onChange={(e) => setFormData({...formData, electricity_total: e.target.value})}
+              required
+              placeholder="e.g., 500000"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Total Water Cost (₫)*</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={formData.water_total}
+              onChange={(e) => setFormData({...formData, water_total: e.target.value})}
+              required
+              placeholder="e.g., 100000"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Notes</label>
+            <textarea
+              value={formData.notes}
+              onChange={(e) => setFormData({...formData, notes: e.target.value})}
+              placeholder="Optional notes"
+            />
+          </div>
+
+          <button type="submit" className="btn btn-success">Create Bill</button>
+        </form>
+      )}
+
+      <div className="bills-layout">
+        <div className="bills-list">
+          <h2>Bills</h2>
+          <div className="list-container">
+            {bills.map(bill => (
+              <div
+                key={bill.id}
+                className={`bill-item ${selectedBill === bill.id ? 'active' : ''}`}
+                onClick={() => handleSelectBill(bill)}
+              >
+                <strong>{formatters.formatBillingPeriod(bill.billing_period)}</strong>
+                <p>{formatters.formatCurrency(bill.electricity_total + bill.water_total)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {billDetails && (
+          <div className="bill-details">
+            <div className="bill-header">
+              <h2>Bill Details - {formatters.formatBillingPeriod(billDetails.bill.billing_period)}</h2>
+              <button
+                className="btn btn-sm btn-danger"
+                onClick={() => handleDeleteBill(selectedBill)}
+              >
+                🗑 Delete Bill
+              </button>
+            </div>
+
+            <div className="bill-summary">
+              <p><strong>Electricity:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total)}</p>
+              <p><strong>Water:</strong> {formatters.formatCurrency(billDetails.bill.water_total)}</p>
+              <p><strong>Total:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total + billDetails.bill.water_total)}</p>
+              <p><strong>Total Electricity kWh:</strong> {formatters.formatNumber(billDetails.bill.electricity_total_kwh, 2)} kWh</p>
+            </div>
+
+            <h3>Room Breakdown</h3>
+            <div className="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Room</th>
+                    <th>Electricity (kWh)</th>
+                    <th>Electricity (₫)</th>
+                    <th>Water (₫)</th>
+                    <th>Subtotal</th>
+                    <th>Adjustments</th>
+                    <th>Final Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {billDetails.shares.map(share => {
+                    const adjustments = billDetails.adjustments.filter(a => a.room_id === share.room_id);
+                    const adjTotal = adjustments.reduce((sum, a) => sum + a.amount, 0);
+                    const final = share.subtotal + adjTotal;
+                    return (
+                      <tr key={share.id}>
+                        <td>{getRoomName(share.room_id)}</td>
+                        <td>{formatters.formatNumber(share.electricity_kwh, 2)}</td>
+                        <td>{formatters.formatCurrency(share.electricity_amount)}</td>
+                        <td>{formatters.formatCurrency(share.water_amount)}</td>
+                        <td>{formatters.formatCurrency(share.subtotal)}</td>
+                        <td>{formatters.formatCurrency(adjTotal)}</td>
+                        <td><strong>{formatters.formatCurrency(final)}</strong></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Adjustments</h3>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setShowAdjustmentForm(!showAdjustmentForm)}
+            >
+              {showAdjustmentForm ? 'Cancel' : '+ Add Adjustment'}
+            </button>
+
+            {showAdjustmentForm && (
+              <form onSubmit={handleAddAdjustment} className="form-box">
+                <div className="form-group">
+                  <label>Room*</label>
+                  <select
+                    value={adjustmentData.room_id}
+                    onChange={(e) => setAdjustmentData({...adjustmentData, room_id: e.target.value})}
+                    required
+                  >
+                    <option value="">-- Select Room --</option>
+                    {billDetails.shares.map(share => (
+                      <option key={share.id} value={share.room_id}>{getRoomName(share.room_id)}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Type*</label>
+                  <div style={{ display: 'flex', gap: '20px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        type="radio"
+                        name="type"
+                        value="add"
+                        checked={adjustmentData.type === 'add'}
+                        onChange={(e) => setAdjustmentData({...adjustmentData, type: e.target.value})}
+                      />
+                      Thêm tiền (+)
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        type="radio"
+                        name="type"
+                        value="subtract"
+                        checked={adjustmentData.type === 'subtract'}
+                        onChange={(e) => setAdjustmentData({...adjustmentData, type: e.target.value})}
+                      />
+                      Trừ tiền (-)
+                    </label>
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Amount (₫)*</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={adjustmentData.amount}
+                    onChange={(e) => setAdjustmentData({...adjustmentData, amount: e.target.value})}
+                    required
+                    placeholder="e.g., 50000"
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Description*</label>
+                  <input
+                    type="text"
+                    value={adjustmentData.description}
+                    onChange={(e) => setAdjustmentData({...adjustmentData, description: e.target.value})}
+                    required
+                    maxLength="255"
+                    placeholder="e.g., Cleaning fee"
+                  />
+                </div>
+
+                <button type="submit" className="btn btn-success">Add Adjustment</button>
+              </form>
+            )}
+
+            {billDetails.adjustments.length > 0 && (
+              <div className="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Room</th>
+                      <th>Amount</th>
+                      <th>Description</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {billDetails.adjustments.map(adj => (
+                      <tr key={adj.id}>
+                        <td>{getRoomName(adj.room_id)}</td>
+                        <td>{formatters.formatCurrency(adj.amount)}</td>
+                        <td>{adj.description}</td>
+                        <td>
+                          <button
+                            className="btn btn-sm btn-danger"
+                            onClick={() => handleDeleteAdjustment(adj.id)}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {bills.length === 0 && !loading && (
+        <p className="empty-state">No bills yet. Create your first bill!</p>
+      )}
+    </div>
+  );
+}
+
+export default Bills;
