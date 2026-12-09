@@ -41,11 +41,11 @@ export const formatters = {
   /**
    * Format number with decimals
    */
-  formatNumber(num, decimals = 2) {
-    if (num === null || num === undefined) return '0';
+  formatNumber(num) {
+    if (num === null || num === undefined || isNaN(num)) return '0';
     return parseFloat(num).toLocaleString('vi-VN', {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     });
   },
 

@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { formatters } from '../utils/formatters';
 
 function Meters() {
   const { t } = useLanguage();
@@ -178,7 +179,7 @@ function Meters() {
             {readings.map(reading => (
               <tr key={reading.id}>
                 <td>{getRoomName(reading.room_id)}</td>
-                <td>{reading.reading_value.toFixed(2)}</td>
+                <td>{formatters.formatNumber(reading.reading_value)}</td>
                 <td>{reading.notes || '-'}</td>
                 <td>
                   <button

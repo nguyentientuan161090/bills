@@ -5,6 +5,7 @@
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { formatters } from '../utils/formatters';
 
 function History() {
   const { t } = useLanguage();
@@ -112,7 +113,6 @@ function History() {
                 <th>{t('electricityVnd')}</th>
                 <th>{t('waterVnd')}</th>
                 <th>{t('total')}</th>
-                <th>{t('created')}</th>
                 <th>{t('notes')}</th>
               </tr>
             </thead>
@@ -120,10 +120,9 @@ function History() {
               {data.map(bill => (
                 <tr key={bill.id}>
                   <td>{bill.billing_period}</td>
-                  <td>{bill.electricity_total ? bill.electricity_total.toFixed(2) : '-'}</td>
-                  <td>{bill.water_total ? bill.water_total.toFixed(2) : '-'}</td>
-                  <td><strong>{bill.electricity_total && bill.water_total ? (bill.electricity_total + bill.water_total).toFixed(2) : '-'}</strong></td>
-                  <td>{bill.created_at ? new Date(bill.created_at).toLocaleDateString() : '-'}</td>
+                  <td>{formatters.formatNumber(bill.electricity_total ? bill.electricity_total : 0)}</td>
+                  <td>{formatters.formatNumber(bill.water_total ? bill.water_total : 0)}</td>
+                  <td><strong>{formatters.formatNumber(bill.electricity_total && bill.water_total ? (bill.electricity_total + bill.water_total) : 0)}</strong></td>
                   <td>{bill.notes || '-'}</td>
                 </tr>
               ))}
@@ -140,8 +139,6 @@ function History() {
               <tr>
                 <th>{t('period')}</th>
                 <th>{t('lastReading')} (kWh)</th>
-                <th>{t('date')}</th>
-                <th>{t('recorded')}</th>
                 <th>{t('notes')}</th>
               </tr>
             </thead>
@@ -149,9 +146,7 @@ function History() {
               {data.map(reading => (
                 <tr key={reading.id}>
                   <td>{reading.billing_period}</td>
-                  <td>{reading.reading_value ? reading.reading_value.toFixed(2) : '-'}</td>
-                  <td>{reading.reading_date || '-'}</td>
-                  <td>{reading.created_at ? new Date(reading.created_at).toLocaleDateString() : '-'}</td>
+                  <td>{reading.reading_value ? formatters.formatNumber(reading.reading_value) : '-'}</td>
                   <td>{reading.notes || '-'}</td>
                 </tr>
               ))}

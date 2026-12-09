@@ -254,11 +254,11 @@ function Bills() {
 
             <div className="bill-summary">
               <p><strong>{t('electricity')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total)}</p>
-              <p><strong>{t('water')}:</strong> {formatters.formatCurrency(billDetails.bill.water_total)}</p>
-              <p><strong>{t('total')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total + billDetails.bill.water_total)}</p>
-              <p><strong>{t('totalElectricityKwh')}:</strong> {formatters.formatNumber(billDetails.bill.electricity_total_kwh, 2)} kWh</p>
-              <p><strong>{t('totalOccupants')}:</strong> {billDetails.bill.total_occupants}</p>
+              <p><strong>{t('totalElectricityKwh')}:</strong> {formatters.formatNumber(billDetails.bill.electricity_total_kwh)} kWh</p>
               <p><strong>{t('electricityPerPerson')}:</strong> {formatters.formatNumber(billDetails.bill.electricity_total / billDetails.bill.electricity_total_kwh, 2)} ₫/kWh</p>
+              <p><strong>{t('water')}:</strong> {formatters.formatCurrency(billDetails.bill.water_total)}</p>
+              {/* <p><strong>{t('total')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total + billDetails.bill.water_total)}</p> */}
+              <p><strong>{t('totalOccupants')}:</strong> {billDetails.bill.total_occupants}</p>
               <p><strong>{t('waterPerPerson')}:</strong> {formatters.formatCurrency(billDetails.bill.water_total / billDetails.bill.total_occupants)}</p>
             </div>
 
@@ -285,7 +285,7 @@ function Bills() {
                     const occupantCount = share.occupant_count || 1;
                     const readings = billDetails.meterReadings?.[share.room_id];
                     const kwhDisplay = readings && readings.previous !== undefined
-                      ? `${readings.current} - ${readings.previous} = ${formatters.formatNumber(share.electricity_kwh, 2)}`
+                      ? `${formatters.formatNumber(readings.current)} - ${formatters.formatNumber(readings.previous)} = ${formatters.formatNumber(share.electricity_kwh)}`
                       : formatters.formatNumber(share.electricity_kwh, 2);
                     return (
                       <tr key={share.id}>
@@ -418,7 +418,7 @@ function Bills() {
         )}
       </div>
 
-      {billDetails && !loading && (
+      {billDetails == null && !loading && (
         <p className="empty-state">{t('noBillsYet')}</p>
       )}
     </div>
