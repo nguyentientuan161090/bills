@@ -56,6 +56,13 @@ function Bills() {
     }
   }, [bills]);
 
+  useEffect(() => {
+    setFormData(prev => ({
+      ...prev,
+      billing_period: billingPeriod
+    }));
+  }, [billingPeriod]);
+
   const fetchRooms = async () => {
     try {
       const data = await apiService.get('/rooms');
@@ -190,16 +197,6 @@ function Bills() {
 
       {showForm && (
         <form onSubmit={handleCreateBill} className="form-box">
-          <div className="form-group">
-            <label>{t('billingPeriod')}*</label>
-            <input
-              type="month"
-              value={formData.billing_period}
-              onChange={(e) => setFormData({...formData, billing_period: e.target.value})}
-              required
-            />
-          </div>
-
           <div className="form-group">
             <label>{t('totalElectricityCost')}*</label>
             <input
