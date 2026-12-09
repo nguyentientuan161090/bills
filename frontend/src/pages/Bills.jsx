@@ -16,6 +16,9 @@ function Bills() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [billingPeriod, setBillingPeriod] = useState(
+    new Date().toISOString().slice(0, 7)
+  );
   const [formData, setFormData] = useState({
     billing_period: new Date().toISOString().slice(0, 7),
     electricity_total: '',
@@ -32,8 +35,26 @@ function Bills() {
 
   useEffect(() => {
     fetchRooms();
-    fetchBills();
   }, []);
+
+  useEffect(() => {
+    if (billingPeriod) {
+      fetchBills();
+    }
+  }, [billingPeriod]);
+
+  useEffect(() => {
+    if (bills.length > 0) {
+      const bill = bills.find(b => b.billing_period === billingPeriod);
+      if (bill) {
+        setSelectedBill(bill.id);
+        fetchBillDetails(bill.id);
+      } else {
+        setSelectedBill(null);
+        setBillDetails(null);
+      }
+    }
+  }, [bills]);
 
   const fetchRooms = async () => {
     try {
@@ -53,7 +74,10 @@ function Bills() {
     try {
       setLoading(true);
       setError(null);
-      const data = await apiService.get('/bills', { limit: 1000 });
+      const data = await apiService.get('/bills', {
+        billing_period: billingPeriod,
+        limit: 1000
+      });
       setBills(data);
     } catch (err) {
       setError(err.message);
@@ -138,12 +162,7 @@ function Bills() {
     }
   };
 
-  const handleSelectBill = (bill) => {
-    setSelectedBill(bill.id);
-    fetchBillDetails(bill.id);
-  };
-
-  if (loading && bills.length === 0) {
+  if (loading && billDetails === null) {
     return <div className="page-container"><p>{t('loading')}</p></div>;
   }
 
@@ -152,6 +171,15 @@ function Bills() {
       <h1>{t('billsManagement')}</h1>
 
       {error && <div className="error-box"><p>{error}</p></div>}
+
+      <div className="filter-box">
+        <label>{t('billingPeriod')}:</label>
+        <input
+          type="month"
+          value={billingPeriod}
+          onChange={(e) => setBillingPeriod(e.target.value)}
+        />
+      </div>
 
       <button
         className="btn btn-primary"
@@ -212,22 +240,6 @@ function Bills() {
       )}
 
       <div className="bills-layout">
-        <div className="bills-list">
-          <h2>{t('bills')}</h2>
-          <div className="list-container">
-            {bills.map(bill => (
-              <div
-                key={bill.id}
-                className={`bill-item ${selectedBill === bill.id ? 'active' : ''}`}
-                onClick={() => handleSelectBill(bill)}
-              >
-                <strong>{formatters.formatBillingPeriod(bill.billing_period)}</strong>
-                <p>{formatters.formatCurrency(bill.electricity_total + bill.water_total)}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
         {billDetails && (
           <div className="bill-details">
             <div className="bill-header">
@@ -406,7 +418,7 @@ function Bills() {
         )}
       </div>
 
-      {bills.length === 0 && !loading && (
+      {billDetails && !loading && (
         <p className="empty-state">{t('noBillsYet')}</p>
       )}
     </div>
