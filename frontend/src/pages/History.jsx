@@ -120,10 +120,10 @@ function History() {
               {data.map(bill => (
                 <tr key={bill.id}>
                   <td>{bill.billing_period}</td>
-                  <td>{bill.electricity_total.toFixed(2)}</td>
-                  <td>{bill.water_total.toFixed(2)}</td>
-                  <td><strong>{(bill.electricity_total + bill.water_total).toFixed(2)}</strong></td>
-                  <td>{new Date(bill.created_at).toLocaleDateString()}</td>
+                  <td>{bill.electricity_total ? bill.electricity_total.toFixed(2) : '-'}</td>
+                  <td>{bill.water_total ? bill.water_total.toFixed(2) : '-'}</td>
+                  <td><strong>{bill.electricity_total && bill.water_total ? (bill.electricity_total + bill.water_total).toFixed(2) : '-'}</strong></td>
+                  <td>{bill.created_at ? new Date(bill.created_at).toLocaleDateString() : '-'}</td>
                   <td>{bill.notes || '-'}</td>
                 </tr>
               ))}
@@ -149,9 +149,9 @@ function History() {
               {data.map(reading => (
                 <tr key={reading.id}>
                   <td>{reading.billing_period}</td>
-                  <td>{reading.reading_value.toFixed(2)}</td>
-                  <td>{reading.reading_date}</td>
-                  <td>{new Date(reading.created_at).toLocaleDateString()}</td>
+                  <td>{reading.reading_value ? reading.reading_value.toFixed(2) : '-'}</td>
+                  <td>{reading.reading_date || '-'}</td>
+                  <td>{reading.created_at ? new Date(reading.created_at).toLocaleDateString() : '-'}</td>
                   <td>{reading.notes || '-'}</td>
                 </tr>
               ))}

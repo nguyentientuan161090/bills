@@ -57,6 +57,39 @@ router.post('/', async (req, res, next) => {
 });
 
 /**
+ * Get readings for a specific room
+ * GET /api/meters/room/:roomId?limit=100&offset=0
+ */
+router.get('/room/:roomId', async (req, res, next) => {
+  try {
+    const { limit = 100, offset = 0 } = req.query;
+    const readings = await getReadingsByRoom(req.params.roomId, parseInt(limit), parseInt(offset));
+    res.json(readings);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * Calculate consumption for room in billing period
+ * GET /api/meters/consumption/:roomId?billing_period=2024-01
+ */
+router.get('/consumption/:roomId', async (req, res, next) => {
+  try {
+    const { billing_period } = req.query;
+
+    if (!billing_period || !/^\d{4}-\d{2}$/.test(billing_period)) {
+      return res.status(400).json({ error: 'Billing period is required (YYYY-MM format)' });
+    }
+
+    const consumption = await calculateConsumption(req.params.roomId, billing_period);
+    res.json({ roomId: req.params.roomId, billingPeriod: billing_period, consumption });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
  * Get readings for a billing period
  * GET /api/meters?billing_period=2024-01&limit=100&offset=0
  */
@@ -73,20 +106,6 @@ router.get('/', async (req, res, next) => {
     }
 
     const readings = await getReadingsByPeriod(billing_period, parseInt(limit), parseInt(offset));
-    res.json(readings);
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * Get readings for a specific room
- * GET /api/meters/room/:roomId?limit=100&offset=0
- */
-router.get('/room/:roomId', async (req, res, next) => {
-  try {
-    const { limit = 100, offset = 0 } = req.query;
-    const readings = await getReadingsByRoom(req.params.roomId, parseInt(limit), parseInt(offset));
     res.json(readings);
   } catch (err) {
     next(err);
@@ -141,25 +160,6 @@ router.delete('/:id', async (req, res, next) => {
   try {
     await deleteMeterReading(req.params.id);
     res.json({ message: 'Meter reading deleted successfully' });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * Calculate consumption for room in billing period
- * GET /api/meters/consumption/:roomId?billing_period=2024-01
- */
-router.get('/consumption/:roomId', async (req, res, next) => {
-  try {
-    const { billing_period } = req.query;
-
-    if (!billing_period || !/^\d{4}-\d{2}$/.test(billing_period)) {
-      return res.status(400).json({ error: 'Billing period is required (YYYY-MM format)' });
-    }
-
-    const consumption = await calculateConsumption(req.params.roomId, billing_period);
-    res.json({ roomId: req.params.roomId, billingPeriod: billing_period, consumption });
   } catch (err) {
     next(err);
   }

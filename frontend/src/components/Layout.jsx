@@ -17,7 +17,7 @@ function Layout() {
   const renderPage = () => {
     switch (currentPage) {
       case 'dashboard':
-        return <Dashboard />;
+        return <Dashboard onNavigate={setCurrentPage} />;
       case 'rooms':
         return <Rooms />;
       case 'meters':
@@ -27,7 +27,7 @@ function Layout() {
       case 'history':
         return <History />;
       default:
-        return <Dashboard />;
+        return <Dashboard onNavigate={setCurrentPage} />;
     }
   };
 

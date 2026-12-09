@@ -348,23 +348,38 @@ tbody tr:hover {
   border-left: 4px solid #667eea;
 }
 
-.dashboard-actions ul {
-  list-style: none;
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
 }
 
-.dashboard-actions li {
-  padding: 10px;
-  margin: 8px 0;
-}
-
-.dashboard-actions a {
+.action-btn {
+  background: white;
+  border: 2px solid #667eea;
   color: #667eea;
-  text-decoration: none;
-  font-weight: 500;
+  padding: 15px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1em;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.dashboard-actions a:hover {
-  text-decoration: underline;
+.action-btn:hover {
+  background: #667eea;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.action-btn:active {
+  transform: translateY(0);
 }
 
 /* Bills Layout */

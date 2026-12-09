@@ -5,8 +5,9 @@
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
+import { formatters } from '../utils/formatters';
 
-function Dashboard() {
+function Dashboard({ onNavigate }) {
   const { t } = useLanguage();
   const [stats, setStats] = useState({
     totalRooms: 0,
@@ -64,9 +65,9 @@ function Dashboard() {
         {stats.latestBill && (
           <div className="stat-card">
             <h3>{t('latestBill')}</h3>
-            <p className="stat-value">{stats.latestBill.billing_period}</p>
+            <p className="stat-value">{formatters.formatBillingPeriod(stats.latestBill.billing_period)}</p>
             <p className="stat-detail">
-              💰 ₫{(stats.latestBill.electricity_total + stats.latestBill.water_total).toFixed(2)}
+              💰 {formatters.formatCurrency(stats.latestBill.electricity_total + stats.latestBill.water_total)}
             </p>
           </div>
         )}
@@ -74,12 +75,20 @@ function Dashboard() {
 
       <div className="dashboard-actions">
         <h2>{t('quickActions')}</h2>
-        <ul>
-          <li>📋 <a href="#/rooms">{t('manageRooms')}</a></li>
-          <li>📊 <a href="#/meters">{t('recordMeterReadings')}</a></li>
-          <li>💵 <a href="#/bills">{t('createBill')}</a></li>
-          <li>📈 <a href="#/history">{t('viewHistory')}</a></li>
-        </ul>
+        <div className="quick-actions-grid">
+          <button className="action-btn" onClick={() => onNavigate('rooms')}>
+            📋 {t('manageRooms')}
+          </button>
+          <button className="action-btn" onClick={() => onNavigate('meters')}>
+            📊 {t('recordMeterReadings')}
+          </button>
+          <button className="action-btn" onClick={() => onNavigate('bills')}>
+            💵 {t('createBill')}
+          </button>
+          <button className="action-btn" onClick={() => onNavigate('history')}>
+            📈 {t('viewHistory')}
+          </button>
+        </div>
       </div>
     </div>
   );
