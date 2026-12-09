@@ -3,6 +3,7 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getDatabase } from './utils/database.js';
+import { initDatabase } from './db/init.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -64,10 +65,17 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`✅ Server running on http://localhost:${PORT}`);
-  console.log(`📍 API base: http://localhost:${PORT}/api`);
-  console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
+app.listen(PORT, async () => {
+  try {
+    // Initialize database before starting
+    await initDatabase();
+    console.log(`✅ Server running on http://localhost:${PORT}`);
+    console.log(`📍 API base: http://localhost:${PORT}/api`);
+    console.log(`🔗 Health check: http://localhost:${PORT}/api/health`);
+  } catch (err) {
+    console.error('❌ Failed to initialize database:', err);
+    process.exit(1);
+  }
 });
 
 export default app;

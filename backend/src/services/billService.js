@@ -12,6 +12,38 @@ import { calculateBillShares, validateBillCalculation } from './billCalculator.j
 import { getOrCreateDefaultHouse } from './roomService.js';
 
 /**
+ * Calculate consumption for period (delta from previous period)
+ * Stores absolute meter reading, consumption = current - previous (or 0 if no previous)
+ * @param {string} billingPeriod - YYYY-MM format
+ * @param {string} houseId - House ID
+ * @returns {Object} Map of roomId -> consumption (kWh used this period)
+ */
+async function calculateConsumptionForPeriod(billingPeriod, houseId) {
+  // Get current period readings (absolute values)
+  const currentReadings = await MeterReading.getByBillingPeriod(billingPeriod, houseId, 1000, 0);
+
+  // Calculate previous month
+  const [year, month] = billingPeriod.split('-');
+  const prevMonth = parseInt(month) === 1 ? `${parseInt(year) - 1}-12` : `${year}-${String(parseInt(month) - 1).padStart(2, '0')}`;
+
+  // Get previous period readings
+  const prevReadings = await MeterReading.getByBillingPeriod(prevMonth, houseId, 1000, 0);
+  const prevReadingsMap = {};
+  prevReadings.forEach(reading => {
+    prevReadingsMap[reading.room_id] = reading.reading_value;
+  });
+
+  // Calculate delta (consumption) for each room: current - previous (or current if no previous)
+  const consumptionMap = {};
+  currentReadings.forEach(reading => {
+    const prevValue = prevReadingsMap[reading.room_id] || 0;
+    consumptionMap[reading.room_id] = Math.max(0, reading.reading_value - prevValue);
+  });
+
+  return consumptionMap;
+}
+
+/**
  * Create bill with automatic calculation
  * @param {Object} data - { billing_period, electricity_total, water_total, electricity_total_kwh?, notes? }
  * @returns {Object} Created bill with calculated shares
@@ -29,13 +61,16 @@ export async function createBill(data) {
     // Get meter readings for billing period
     const readings = await MeterReading.getByBillingPeriod(data.billing_period, house.id, 1000, 0);
 
-    // Build room readings map
+    // Calculate consumption (delta from previous period)
+    const consumptionMap = await calculateConsumptionForPeriod(data.billing_period, house.id);
+
+    // Build room readings map using consumption
     const roomReadingsMap = {};
     readings.forEach(reading => {
       if (!roomReadingsMap[reading.room_id]) {
         roomReadingsMap[reading.room_id] = { kwh: 0 };
       }
-      roomReadingsMap[reading.room_id].kwh = reading.reading_value;
+      roomReadingsMap[reading.room_id].kwh = consumptionMap[reading.room_id] || 0;
     });
 
     // Prepare room readings for calculation
@@ -116,7 +151,7 @@ export async function createBill(data) {
 /**
  * Get bill by ID with shares and adjustments
  * @param {string} billId
- * @returns {Object} Bill with shares and adjustments
+ * @returns {Object} Bill with shares, adjustments, and meter readings
  */
 export async function getBillWithDetails(billId) {
   try {
@@ -128,10 +163,28 @@ export async function getBillWithDetails(billId) {
     const shares = await BillShare.getByBillId(billId);
     const adjustments = await Adjustment.getByBillId(billId);
 
+    // Get meter readings for current and previous periods to show consumption formula
+    const currentReadings = await MeterReading.getByBillingPeriod(bill.billing_period, bill.house_id, 1000, 0);
+
+    const [year, month] = bill.billing_period.split('-');
+    const prevMonth = parseInt(month) === 1 ? `${parseInt(year) - 1}-12` : `${year}-${String(parseInt(month) - 1).padStart(2, '0')}`;
+    const prevReadings = await MeterReading.getByBillingPeriod(prevMonth, bill.house_id, 1000, 0);
+
+    // Build readings map: { roomId: { current, previous } }
+    const readingsMap = {};
+    currentReadings.forEach(r => {
+      readingsMap[r.room_id] = { current: r.reading_value };
+    });
+    prevReadings.forEach(r => {
+      if (!readingsMap[r.room_id]) readingsMap[r.room_id] = {};
+      readingsMap[r.room_id].previous = r.reading_value;
+    });
+
     return {
       bill,
       shares,
-      adjustments
+      adjustments,
+      meterReadings: readingsMap
     };
   } catch (err) {
     console.error('Error getting bill with details:', err);
@@ -200,13 +253,16 @@ export async function updateBillWithRecalculation(billId, data) {
       const rooms = await Room.getActiveByHouseId(bill.house_id);
       const readings = await MeterReading.getByBillingPeriod(bill.billing_period, bill.house_id, 1000, 0);
 
-      // Build room readings map
+      // Calculate consumption (delta from previous period)
+      const consumptionMap = await calculateConsumptionForPeriod(bill.billing_period, bill.house_id);
+
+      // Build room readings map using consumption
       const roomReadingsMap = {};
       readings.forEach(reading => {
         if (!roomReadingsMap[reading.room_id]) {
           roomReadingsMap[reading.room_id] = { kwh: 0 };
         }
-        roomReadingsMap[reading.room_id].kwh = reading.reading_value;
+        roomReadingsMap[reading.room_id].kwh = consumptionMap[reading.room_id] || 0;
       });
 
       // Prepare room readings
@@ -290,11 +346,18 @@ export async function getRoomBillSummary(billId, roomId) {
     const adjustmentTotal = adjustments.reduce((sum, adj) => sum + adj.amount, 0);
     const finalAmount = share.subtotal + adjustmentTotal;
 
+    // Calculate per-person amounts
+    const occupantCount = share.occupant_count || 1;
+    const electricityPerPerson = share.electricity_amount / occupantCount;
+    const waterPerPerson = share.water_amount / occupantCount;
+
     return {
       share,
       adjustments,
       adjustmentTotal,
-      finalAmount
+      finalAmount,
+      electricityPerPerson,
+      waterPerPerson
     };
   } catch (err) {
     console.error('Error getting room bill summary:', err);

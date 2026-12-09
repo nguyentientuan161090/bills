@@ -4,8 +4,10 @@
  */
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function Meters() {
+  const { t } = useLanguage();
   const [readings, setReadings] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [billingPeriod, setBillingPeriod] = useState(
@@ -17,7 +19,6 @@ function Meters() {
   const [formData, setFormData] = useState({
     room_id: '',
     reading_value: '',
-    reading_date: new Date().toISOString().slice(0, 10),
     notes: ''
   });
 
@@ -70,7 +71,6 @@ function Meters() {
       setFormData({
         room_id: formData.room_id,
         reading_value: '',
-        reading_date: new Date().toISOString().slice(0, 10),
         notes: ''
       });
       setShowForm(false);
@@ -81,7 +81,7 @@ function Meters() {
   };
 
   const handleDelete = async (readingId) => {
-    if (confirm('Delete this reading?')) {
+    if (confirm(t('delete') + '?')) {
       try {
         await apiService.delete(`/meters/${readingId}`);
         fetchReadings();
@@ -97,17 +97,17 @@ function Meters() {
   };
 
   if (loading && readings.length === 0) {
-    return <div className="page-container"><p>Loading...</p></div>;
+    return <div className="page-container"><p>{t('loading')}</p></div>;
   }
 
   return (
     <div className="page-container">
-      <h1>Electricity Meter Readings</h1>
+      <h1>{t('metersManagement')}</h1>
 
       {error && <div className="error-box"><p>{error}</p></div>}
 
       <div className="filter-box">
-        <label>Billing Period:</label>
+        <label>{t('billingPeriod')}:</label>
         <input
           type="month"
           value={billingPeriod}
@@ -119,19 +119,19 @@ function Meters() {
         className="btn btn-primary"
         onClick={() => setShowForm(!showForm)}
       >
-        {showForm ? 'Cancel' : '+ Record Reading'}
+        {showForm ? t('cancel') : t('recordReading')}
       </button>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="form-box">
           <div className="form-group">
-            <label>Room*</label>
+            <label>{t('room')}*</label>
             <select
               value={formData.room_id}
               onChange={(e) => setFormData({...formData, room_id: e.target.value})}
               required
             >
-              <option value="">-- Select Room --</option>
+              <option value="">-- {t('room')} --</option>
               {rooms.map(room => (
                 <option key={room.id} value={room.id}>{room.name}</option>
               ))}
@@ -139,7 +139,7 @@ function Meters() {
           </div>
 
           <div className="form-group">
-            <label>Meter Reading (kWh)*</label>
+            <label>{t('readingValue')}*</label>
             <input
               type="number"
               step="0.01"
@@ -147,22 +147,12 @@ function Meters() {
               value={formData.reading_value}
               onChange={(e) => setFormData({...formData, reading_value: e.target.value})}
               required
-              placeholder="e.g., 1234.56"
+              placeholder="Absolute meter reading (e.g., 1234.56)"
             />
           </div>
 
           <div className="form-group">
-            <label>Reading Date*</label>
-            <input
-              type="date"
-              value={formData.reading_date}
-              onChange={(e) => setFormData({...formData, reading_date: e.target.value})}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Notes</label>
+            <label>{t('notes')}</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({...formData, notes: e.target.value})}
@@ -170,7 +160,7 @@ function Meters() {
             />
           </div>
 
-          <button type="submit" className="btn btn-success">Save Reading</button>
+          <button type="submit" className="btn btn-success">{t('save')}</button>
         </form>
       )}
 
@@ -178,11 +168,10 @@ function Meters() {
         <table>
           <thead>
             <tr>
-              <th>Room</th>
-              <th>Reading (kWh)</th>
-              <th>Date</th>
-              <th>Notes</th>
-              <th>Actions</th>
+              <th>{t('room')}</th>
+              <th>{t('lastReading')} (kWh)</th>
+              <th>{t('notes')}</th>
+              <th>{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -190,14 +179,13 @@ function Meters() {
               <tr key={reading.id}>
                 <td>{getRoomName(reading.room_id)}</td>
                 <td>{reading.reading_value.toFixed(2)}</td>
-                <td>{reading.reading_date}</td>
                 <td>{reading.notes || '-'}</td>
                 <td>
                   <button
                     className="btn btn-sm btn-danger"
                     onClick={() => handleDelete(reading.id)}
                   >
-                    Delete
+                    {t('delete')}
                   </button>
                 </td>
               </tr>
@@ -207,7 +195,7 @@ function Meters() {
       </div>
 
       {readings.length === 0 && !loading && (
-        <p className="empty-state">No readings for {billingPeriod}. Record your first reading!</p>
+        <p className="empty-state">{t('noMeters')}</p>
       )}
     </div>
   );

@@ -4,8 +4,10 @@
  */
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function Rooms() {
+  const { t } = useLanguage();
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -46,7 +48,7 @@ function Rooms() {
   };
 
   const handleDelete = async (roomId) => {
-    if (confirm('Deactivate this room?')) {
+    if (confirm(t('deleteRoom') + '?')) {
       try {
         await apiService.delete(`/rooms/${roomId}?soft=true`);
         fetchRooms();
@@ -56,11 +58,11 @@ function Rooms() {
     }
   };
 
-  if (loading) return <div className="page-container"><p>Loading...</p></div>;
+  if (loading) return <div className="page-container"><p>{t('loading')}</p></div>;
 
   return (
     <div className="page-container">
-      <h1>Manage Rooms</h1>
+      <h1>{t('roomsManagement')}</h1>
 
       {error && <div className="error-box"><p>{error}</p></div>}
 
@@ -68,13 +70,13 @@ function Rooms() {
         className="btn btn-primary"
         onClick={() => setShowForm(!showForm)}
       >
-        {showForm ? 'Cancel' : '+ Add Room'}
+        {showForm ? t('cancel') : t('addRoom')}
       </button>
 
       {showForm && (
         <form onSubmit={handleSubmit} className="form-box">
           <div className="form-group">
-            <label>Room Name*</label>
+            <label>{t('roomName')}*</label>
             <input
               type="text"
               value={formData.name}
@@ -86,7 +88,7 @@ function Rooms() {
           </div>
 
           <div className="form-group">
-            <label>Number of Occupants</label>
+            <label>{t('occupantCount')}</label>
             <input
               type="number"
               min="1"
@@ -97,7 +99,7 @@ function Rooms() {
           </div>
 
           <div className="form-group">
-            <label>Notes</label>
+            <label>{t('notes')}</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({...formData, notes: e.target.value})}
@@ -105,7 +107,7 @@ function Rooms() {
             />
           </div>
 
-          <button type="submit" className="btn btn-success">Save Room</button>
+          <button type="submit" className="btn btn-success">{t('save')}</button>
         </form>
       )}
 
@@ -113,10 +115,10 @@ function Rooms() {
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Occupants</th>
-              <th>Notes</th>
-              <th>Actions</th>
+              <th>{t('roomName')}</th>
+              <th>{t('people')}</th>
+              <th>{t('notes')}</th>
+              <th>{t('actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -130,7 +132,7 @@ function Rooms() {
                     className="btn btn-sm btn-danger"
                     onClick={() => handleDelete(room.id)}
                   >
-                    Deactivate
+                    {t('delete')}
                   </button>
                 </td>
               </tr>
@@ -140,7 +142,7 @@ function Rooms() {
       </div>
 
       {rooms.length === 0 && !loading && (
-        <p className="empty-state">No rooms yet. Add your first room!</p>
+        <p className="empty-state">{t('noRooms')}</p>
       )}
     </div>
   );

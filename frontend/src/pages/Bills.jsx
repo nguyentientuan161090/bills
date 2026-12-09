@@ -5,8 +5,10 @@
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
 import { formatters } from '../utils/formatters';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function Bills() {
+  const { t } = useLanguage();
   const [bills, setBills] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [selectedBill, setSelectedBill] = useState(null);
@@ -113,7 +115,7 @@ function Bills() {
   };
 
   const handleDeleteAdjustment = async (adjId) => {
-    if (confirm('Delete this adjustment?')) {
+    if (confirm(t('deleteAdjustmentConfirm'))) {
       try {
         await apiService.delete(`/bills/${selectedBill}/adjustments/${adjId}`);
         fetchBillDetails(selectedBill);
@@ -124,7 +126,7 @@ function Bills() {
   };
 
   const handleDeleteBill = async (billId) => {
-    if (confirm('Delete this bill and all its shares? You can create a new one after updating meter readings.')) {
+    if (confirm(t('deleteBillConfirm'))) {
       try {
         await apiService.delete(`/bills/${billId}`);
         setSelectedBill(null);
@@ -142,12 +144,12 @@ function Bills() {
   };
 
   if (loading && bills.length === 0) {
-    return <div className="page-container"><p>Loading...</p></div>;
+    return <div className="page-container"><p>{t('loading')}</p></div>;
   }
 
   return (
     <div className="page-container">
-      <h1>Bills Management</h1>
+      <h1>{t('billsManagement')}</h1>
 
       {error && <div className="error-box"><p>{error}</p></div>}
 
@@ -155,13 +157,13 @@ function Bills() {
         className="btn btn-primary"
         onClick={() => setShowForm(!showForm)}
       >
-        {showForm ? 'Cancel' : '+ Create Bill'}
+        {showForm ? t('cancel') : t('createBill')}
       </button>
 
       {showForm && (
         <form onSubmit={handleCreateBill} className="form-box">
           <div className="form-group">
-            <label>Billing Period*</label>
+            <label>{t('billingPeriod')}*</label>
             <input
               type="month"
               value={formData.billing_period}
@@ -171,7 +173,7 @@ function Bills() {
           </div>
 
           <div className="form-group">
-            <label>Total Electricity Cost (₫)*</label>
+            <label>{t('totalElectricityCost')}*</label>
             <input
               type="number"
               step="0.01"
@@ -184,7 +186,7 @@ function Bills() {
           </div>
 
           <div className="form-group">
-            <label>Total Water Cost (₫)*</label>
+            <label>{t('totalWaterCost')}*</label>
             <input
               type="number"
               step="0.01"
@@ -197,7 +199,7 @@ function Bills() {
           </div>
 
           <div className="form-group">
-            <label>Notes</label>
+            <label>{t('notes')}</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData({...formData, notes: e.target.value})}
@@ -205,13 +207,13 @@ function Bills() {
             />
           </div>
 
-          <button type="submit" className="btn btn-success">Create Bill</button>
+          <button type="submit" className="btn btn-success">{t('createBill')}</button>
         </form>
       )}
 
       <div className="bills-layout">
         <div className="bills-list">
-          <h2>Bills</h2>
+          <h2>{t('bills')}</h2>
           <div className="list-container">
             {bills.map(bill => (
               <div
@@ -229,34 +231,38 @@ function Bills() {
         {billDetails && (
           <div className="bill-details">
             <div className="bill-header">
-              <h2>Bill Details - {formatters.formatBillingPeriod(billDetails.bill.billing_period)}</h2>
+              <h2>{t('billDetails')} - {formatters.formatBillingPeriod(billDetails.bill.billing_period)}</h2>
               <button
                 className="btn btn-sm btn-danger"
                 onClick={() => handleDeleteBill(selectedBill)}
               >
-                🗑 Delete Bill
+                {t('deleteBill')}
               </button>
             </div>
 
             <div className="bill-summary">
-              <p><strong>Electricity:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total)}</p>
-              <p><strong>Water:</strong> {formatters.formatCurrency(billDetails.bill.water_total)}</p>
-              <p><strong>Total:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total + billDetails.bill.water_total)}</p>
-              <p><strong>Total Electricity kWh:</strong> {formatters.formatNumber(billDetails.bill.electricity_total_kwh, 2)} kWh</p>
+              <p><strong>{t('electricity')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total)}</p>
+              <p><strong>{t('water')}:</strong> {formatters.formatCurrency(billDetails.bill.water_total)}</p>
+              <p><strong>{t('total')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total + billDetails.bill.water_total)}</p>
+              <p><strong>{t('totalElectricityKwh')}:</strong> {formatters.formatNumber(billDetails.bill.electricity_total_kwh, 2)} kWh</p>
+              <p><strong>{t('totalOccupants')}:</strong> {billDetails.bill.total_occupants}</p>
+              <p><strong>{t('electricityPerPerson')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total / billDetails.bill.total_occupants)}</p>
+              <p><strong>{t('waterPerPerson')}:</strong> {formatters.formatCurrency(billDetails.bill.water_total / billDetails.bill.total_occupants)}</p>
             </div>
 
-            <h3>Room Breakdown</h3>
+            <h3>{t('roomBreakdown')}</h3>
             <div className="table-container">
               <table>
                 <thead>
                   <tr>
-                    <th>Room</th>
-                    <th>Electricity (kWh)</th>
-                    <th>Electricity (₫)</th>
-                    <th>Water (₫)</th>
-                    <th>Subtotal</th>
-                    <th>Adjustments</th>
-                    <th>Final Total</th>
+                    <th>{t('room')}</th>
+                    <th>{t('people')}</th>
+                    <th>{t('electricityKwh')}</th>
+                    <th>{t('electricityVnd')}</th>
+                    <th>{t('waterVnd')}</th>
+                    <th>{t('subtotal')}</th>
+                    <th>{t('adjustments')}</th>
+                    <th>{t('finalTotal')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -264,10 +270,16 @@ function Bills() {
                     const adjustments = billDetails.adjustments.filter(a => a.room_id === share.room_id);
                     const adjTotal = adjustments.reduce((sum, a) => sum + a.amount, 0);
                     const final = share.subtotal + adjTotal;
+                    const occupantCount = share.occupant_count || 1;
+                    const readings = billDetails.meterReadings?.[share.room_id];
+                    const kwhDisplay = readings && readings.previous !== undefined
+                      ? `${readings.current} - ${readings.previous} = ${formatters.formatNumber(share.electricity_kwh, 2)}`
+                      : formatters.formatNumber(share.electricity_kwh, 2);
                     return (
                       <tr key={share.id}>
                         <td>{getRoomName(share.room_id)}</td>
-                        <td>{formatters.formatNumber(share.electricity_kwh, 2)}</td>
+                        <td>{occupantCount}</td>
+                        <td>{kwhDisplay}</td>
                         <td>{formatters.formatCurrency(share.electricity_amount)}</td>
                         <td>{formatters.formatCurrency(share.water_amount)}</td>
                         <td>{formatters.formatCurrency(share.subtotal)}</td>
@@ -280,24 +292,24 @@ function Bills() {
               </table>
             </div>
 
-            <h3>Adjustments</h3>
+            <h3>{t('adjustments')}</h3>
             <button
               className="btn btn-secondary"
               onClick={() => setShowAdjustmentForm(!showAdjustmentForm)}
             >
-              {showAdjustmentForm ? 'Cancel' : '+ Add Adjustment'}
+              {showAdjustmentForm ? t('cancel') : t('addAdjustment')}
             </button>
 
             {showAdjustmentForm && (
               <form onSubmit={handleAddAdjustment} className="form-box">
                 <div className="form-group">
-                  <label>Room*</label>
+                  <label>{t('room')}*</label>
                   <select
                     value={adjustmentData.room_id}
                     onChange={(e) => setAdjustmentData({...adjustmentData, room_id: e.target.value})}
                     required
                   >
-                    <option value="">-- Select Room --</option>
+                    <option value="">-- {t('room')} --</option>
                     {billDetails.shares.map(share => (
                       <option key={share.id} value={share.room_id}>{getRoomName(share.room_id)}</option>
                     ))}
@@ -305,7 +317,7 @@ function Bills() {
                 </div>
 
                 <div className="form-group">
-                  <label>Type*</label>
+                  <label>{t('adjustmentType')}*</label>
                   <div style={{ display: 'flex', gap: '20px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
@@ -315,7 +327,7 @@ function Bills() {
                         checked={adjustmentData.type === 'add'}
                         onChange={(e) => setAdjustmentData({...adjustmentData, type: e.target.value})}
                       />
-                      Thêm tiền (+)
+                      {t('addMoney')}
                     </label>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <input
@@ -325,13 +337,13 @@ function Bills() {
                         checked={adjustmentData.type === 'subtract'}
                         onChange={(e) => setAdjustmentData({...adjustmentData, type: e.target.value})}
                       />
-                      Trừ tiền (-)
+                      {t('subtractMoney')}
                     </label>
                   </div>
                 </div>
 
                 <div className="form-group">
-                  <label>Amount (₫)*</label>
+                  <label>{t('amount')}*</label>
                   <input
                     type="number"
                     step="0.01"
@@ -344,7 +356,7 @@ function Bills() {
                 </div>
 
                 <div className="form-group">
-                  <label>Description*</label>
+                  <label>{t('description')}*</label>
                   <input
                     type="text"
                     value={adjustmentData.description}
@@ -355,7 +367,7 @@ function Bills() {
                   />
                 </div>
 
-                <button type="submit" className="btn btn-success">Add Adjustment</button>
+                <button type="submit" className="btn btn-success">{t('addAdjustment')}</button>
               </form>
             )}
 
@@ -364,10 +376,10 @@ function Bills() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Room</th>
-                      <th>Amount</th>
-                      <th>Description</th>
-                      <th>Actions</th>
+                      <th>{t('room')}</th>
+                      <th>{t('amount')}</th>
+                      <th>{t('description')}</th>
+                      <th>{t('actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -381,7 +393,7 @@ function Bills() {
                             className="btn btn-sm btn-danger"
                             onClick={() => handleDeleteAdjustment(adj.id)}
                           >
-                            Delete
+                            {t('delete')}
                           </button>
                         </td>
                       </tr>
@@ -395,7 +407,7 @@ function Bills() {
       </div>
 
       {bills.length === 0 && !loading && (
-        <p className="empty-state">No bills yet. Create your first bill!</p>
+        <p className="empty-state">{t('noBillsYet')}</p>
       )}
     </div>
   );

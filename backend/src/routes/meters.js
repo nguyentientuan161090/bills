@@ -25,14 +25,14 @@ const router = express.Router();
 /**
  * Create meter reading (or update if already exists)
  * POST /api/meters
- * Body: { room_id, billing_period, reading_value, reading_date, notes? }
+ * Body: { room_id, billing_period, reading_value, notes? }
  */
 router.post('/', async (req, res, next) => {
   try {
-    const { room_id, billing_period, reading_value, reading_date, notes } = req.body;
+    const { room_id, billing_period, reading_value, notes } = req.body;
 
-    if (!room_id || !billing_period || reading_value === undefined || !reading_date) {
-      return res.status(400).json({ error: 'Missing required fields: room_id, billing_period, reading_value, reading_date' });
+    if (!room_id || !billing_period || reading_value === undefined) {
+      return res.status(400).json({ error: 'Missing required fields: room_id, billing_period, reading_value' });
     }
 
     if (!/^\d{4}-\d{2}$/.test(billing_period)) {
@@ -47,7 +47,6 @@ router.post('/', async (req, res, next) => {
       room_id,
       billing_period,
       reading_value,
-      reading_date,
       notes
     });
 
@@ -113,11 +112,11 @@ router.get('/:id', async (req, res, next) => {
 /**
  * Update meter reading
  * PUT /api/meters/:id
- * Body: { reading_value?, reading_date?, notes? }
+ * Body: { reading_value?, notes? }
  */
 router.put('/:id', async (req, res, next) => {
   try {
-    const { reading_value, reading_date, notes } = req.body;
+    const { reading_value, notes } = req.body;
 
     if (reading_value !== undefined && reading_value <= 0) {
       return res.status(400).json({ error: 'Reading value must be positive' });
@@ -125,7 +124,6 @@ router.put('/:id', async (req, res, next) => {
 
     const reading = await updateMeterReading(req.params.id, {
       reading_value,
-      reading_date,
       notes
     });
 

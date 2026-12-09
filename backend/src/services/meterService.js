@@ -9,7 +9,7 @@ import { getOrCreateDefaultHouse } from './roomService.js';
 /**
  * Create or update meter reading (upsert)
  * If reading already exists for room + period, update it
- * @param {Object} data - { room_id, billing_period, reading_value, reading_date, notes? }
+ * @param {Object} data - { room_id, billing_period, reading_value, notes? }
  * @returns {Object} Created or updated meter reading
  */
 export async function createOrUpdateMeterReading(data) {
@@ -23,7 +23,6 @@ export async function createOrUpdateMeterReading(data) {
       // Update existing reading
       return await MeterReading.update(existing.id, {
         reading_value: data.reading_value,
-        reading_date: data.reading_date,
         notes: data.notes
       });
     } else {
@@ -42,7 +41,7 @@ export async function createOrUpdateMeterReading(data) {
 
 /**
  * Create meter reading (alias for createOrUpdateMeterReading - allows upsert)
- * @param {Object} data - { room_id, billing_period, reading_value, reading_date, notes? }
+ * @param {Object} data - { room_id, billing_period, reading_value, notes? }
  * @returns {Object} Created or updated meter reading
  */
 export async function createMeterReading(data) {
@@ -128,7 +127,7 @@ export async function getReadingByRoomAndPeriod(roomId, billingPeriod) {
 /**
  * Update meter reading
  * @param {string} readingId
- * @param {Object} data - { reading_value?, reading_date?, notes? }
+ * @param {Object} data - { reading_value?, notes? }
  * @returns {Object} Updated meter reading
  */
 export async function updateMeterReading(readingId, data) {

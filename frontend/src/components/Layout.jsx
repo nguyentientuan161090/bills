@@ -3,6 +3,7 @@
  * Main application layout with navigation
  */
 import { useState } from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
 import Dashboard from '../pages/Dashboard';
 import Rooms from '../pages/Rooms';
 import Meters from '../pages/Meters';
@@ -10,6 +11,7 @@ import Bills from '../pages/Bills';
 import History from '../pages/History';
 
 function Layout() {
+  const { language, switchLanguage, t } = useLanguage();
   const [currentPage, setCurrentPage] = useState('dashboard');
 
   const renderPage = () => {
@@ -32,8 +34,26 @@ function Layout() {
   return (
     <div className="app-wrapper">
       <header className="app-header">
-        <h1>🏠 Bill Calculator</h1>
-        <p>Electricity & Water Bill Calculator for Boarding House</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          <div>
+            <h1>🏠 Bill Calculator</h1>
+            <p>Electricity & Water Bill Calculator for Boarding House</p>
+          </div>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              className={`btn ${language === 'en' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => switchLanguage('en')}
+            >
+              English
+            </button>
+            <button
+              className={`btn ${language === 'vi' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => switchLanguage('vi')}
+            >
+              Tiếng Việt
+            </button>
+          </div>
+        </div>
       </header>
 
       <nav className="app-nav">
@@ -41,31 +61,31 @@ function Layout() {
           className={`nav-item ${currentPage === 'dashboard' ? 'active' : ''}`}
           onClick={() => setCurrentPage('dashboard')}
         >
-          📊 Dashboard
+          📊 {t('dashboard')}
         </button>
         <button
           className={`nav-item ${currentPage === 'rooms' ? 'active' : ''}`}
           onClick={() => setCurrentPage('rooms')}
         >
-          🏠 Rooms
+          🏠 {t('rooms')}
         </button>
         <button
           className={`nav-item ${currentPage === 'meters' ? 'active' : ''}`}
           onClick={() => setCurrentPage('meters')}
         >
-          ⚡ Meters
+          ⚡ {t('meters')}
         </button>
         <button
           className={`nav-item ${currentPage === 'bills' ? 'active' : ''}`}
           onClick={() => setCurrentPage('bills')}
         >
-          💰 Bills
+          💰 {t('bills')}
         </button>
         <button
           className={`nav-item ${currentPage === 'history' ? 'active' : ''}`}
           onClick={() => setCurrentPage('history')}
         >
-          📈 History
+          📈 {t('history')}
         </button>
       </nav>
 

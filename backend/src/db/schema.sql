@@ -32,7 +32,6 @@ CREATE TABLE IF NOT EXISTS MeterReading (
   room_id TEXT NOT NULL,
   billing_period VARCHAR(7) NOT NULL,
   reading_value DECIMAL(10, 2) NOT NULL CHECK (reading_value > 0),
-  reading_date DATE NOT NULL,
   notes TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

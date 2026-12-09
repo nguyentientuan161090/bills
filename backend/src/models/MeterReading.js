@@ -4,17 +4,19 @@ import { runQuery, getOne, getAll } from '../utils/database.js';
 /**
  * MeterReading Model
  * Represents electricity meter readings per room per billing period
- * Validation per data-model.md: reading_value > 0, reading_date not future, (room_id, billing_period) unique
+ * Stores absolute meter reading value. Consumption = current reading - previous month reading
+ * Validation: reading_value > 0, (room_id, billing_period) unique
  */
 export class MeterReading {
   /**
    * Create new meter reading or update if already exists (upsert)
-   * @param {Object} data - { house_id, room_id, billing_period, reading_value, reading_date, notes? }
+   * Stores absolute meter reading value per room per billing period
+   * @param {Object} data - { house_id, room_id, billing_period, reading_value, notes? }
    */
   static async createOrUpdate(data) {
-    const { house_id, room_id, billing_period, reading_value, reading_date, notes } = data;
+    const { house_id, room_id, billing_period, reading_value, notes } = data;
 
-    // Validation per data-model.md
+    // Validation
     if (!room_id || !house_id) {
       throw new Error('Room ID and House ID are required');
     }
@@ -24,31 +26,21 @@ export class MeterReading {
     if (!reading_value || reading_value <= 0) {
       throw new Error('Reading value must be positive (> 0)');
     }
-    if (!reading_date) {
-      throw new Error('Reading date is required');
-    }
-
-    // Check reading_date is not in future
-    const readDate = new Date(reading_date);
-    if (readDate > new Date()) {
-      throw new Error('Reading date cannot be in the future');
-    }
 
     const id = uuidv4();
     const now = new Date().toISOString();
 
     // Try to insert, if unique constraint fails, update instead
     const sql = `
-      INSERT INTO MeterReading (id, house_id, room_id, billing_period, reading_value, reading_date, notes, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO MeterReading (id, house_id, room_id, billing_period, reading_value, notes, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(room_id, billing_period) DO UPDATE SET
         reading_value = excluded.reading_value,
-        reading_date = excluded.reading_date,
         notes = excluded.notes,
         updated_at = ?
     `;
 
-    await runQuery(sql, [id, house_id, room_id, billing_period, reading_value, reading_date, notes || null, now, now, now]);
+    await runQuery(sql, [id, house_id, room_id, billing_period, reading_value, notes || null, now, now, now]);
 
     // Return the reading (either newly created or updated)
     return MeterReading.getByRoomAndPeriod(room_id, billing_period);
@@ -56,7 +48,7 @@ export class MeterReading {
 
   /**
    * Create new meter reading (alias for createOrUpdate)
-   * @param {Object} data - { house_id, room_id, billing_period, reading_value, reading_date, notes? }
+   * @param {Object} data - { house_id, room_id, billing_period, reading_value, notes? }
    */
   static async create(data) {
     return MeterReading.createOrUpdate(data);
@@ -125,18 +117,11 @@ export class MeterReading {
    * Update meter reading
    */
   static async update(id, data) {
-    const { reading_value, reading_date, notes } = data;
+    const { reading_value, notes } = data;
 
     if (reading_value !== undefined) {
       if (reading_value <= 0) {
         throw new Error('Reading value must be positive (> 0)');
-      }
-    }
-
-    if (reading_date !== undefined) {
-      const readDate = new Date(reading_date);
-      if (readDate > new Date()) {
-        throw new Error('Reading date cannot be in the future');
       }
     }
 
@@ -146,10 +131,6 @@ export class MeterReading {
     if (reading_value !== undefined) {
       updates.push('reading_value = ?');
       params.push(reading_value);
-    }
-    if (reading_date !== undefined) {
-      updates.push('reading_date = ?');
-      params.push(reading_date);
     }
     if (notes !== undefined) {
       updates.push('notes = ?');

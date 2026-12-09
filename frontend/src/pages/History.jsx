@@ -4,8 +4,10 @@
  */
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function History() {
+  const { t } = useLanguage();
   const [historyType, setHistoryType] = useState('bills');
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -69,29 +71,29 @@ function History() {
   };
 
   if (loading) {
-    return <div className="page-container"><p>Loading...</p></div>;
+    return <div className="page-container"><p>{t('loading')}</p></div>;
   }
 
   return (
     <div className="page-container">
-      <h1>History</h1>
+      <h1>{t('history')}</h1>
 
       {error && <div className="error-box"><p>{error}</p></div>}
 
       <div className="filter-box">
         <div className="filter-group">
-          <label>View:</label>
+          <label>{t('view')}:</label>
           <select value={historyType} onChange={(e) => setHistoryType(e.target.value)}>
-            <option value="bills">Bills</option>
-            <option value="meters">Meter Readings</option>
+            <option value="bills">{t('bills')}</option>
+            <option value="meters">{t('meters')}</option>
           </select>
         </div>
 
         {historyType === 'meters' && (
           <div className="filter-group">
-            <label>Room:</label>
+            <label>{t('room')}:</label>
             <select value={selectedRoom} onChange={(e) => setSelectedRoom(e.target.value)}>
-              <option value="">-- All Rooms --</option>
+              <option value="">-- {t('room')} --</option>
               {rooms.map(room => (
                 <option key={room.id} value={room.id}>{room.name}</option>
               ))}
@@ -102,16 +104,16 @@ function History() {
 
       {historyType === 'bills' && (
         <div className="table-container">
-          <h2>Bill History</h2>
+          <h2>{t('billHistory')}</h2>
           <table>
             <thead>
               <tr>
-                <th>Period</th>
-                <th>Electricity (₫)</th>
-                <th>Water (₫)</th>
-                <th>Total (₫)</th>
-                <th>Created</th>
-                <th>Notes</th>
+                <th>{t('period')}</th>
+                <th>{t('electricityVnd')}</th>
+                <th>{t('waterVnd')}</th>
+                <th>{t('total')}</th>
+                <th>{t('created')}</th>
+                <th>{t('notes')}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,15 +134,15 @@ function History() {
 
       {historyType === 'meters' && (
         <div className="table-container">
-          <h2>Meter Reading History {selectedRoom && `- ${getRoomName(selectedRoom)}`}</h2>
+          <h2>{t('meterReadingHistory')} {selectedRoom && `- ${getRoomName(selectedRoom)}`}</h2>
           <table>
             <thead>
               <tr>
-                <th>Period</th>
-                <th>Reading (kWh)</th>
-                <th>Date</th>
-                <th>Recorded</th>
-                <th>Notes</th>
+                <th>{t('period')}</th>
+                <th>{t('lastReading')} (kWh)</th>
+                <th>{t('date')}</th>
+                <th>{t('recorded')}</th>
+                <th>{t('notes')}</th>
               </tr>
             </thead>
             <tbody>
@@ -160,7 +162,7 @@ function History() {
 
       {data.length === 0 && !loading && (
         <p className="empty-state">
-          {historyType === 'bills' ? 'No bills found.' : 'No readings found.'}
+          {historyType === 'bills' ? t('noBillsFound') : t('noReadingsFound')}
         </p>
       )}
     </div>

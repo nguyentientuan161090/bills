@@ -4,8 +4,10 @@
  */
 import { useState, useEffect } from 'react';
 import apiService from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function Dashboard() {
+  const { t } = useLanguage();
   const [stats, setStats] = useState({
     totalRooms: 0,
     latestBill: null,
@@ -40,28 +42,28 @@ function Dashboard() {
   };
 
   if (stats.loading) {
-    return <div className="page-container"><p>Loading...</p></div>;
+    return <div className="page-container"><p>{t('loading')}</p></div>;
   }
 
   return (
     <div className="page-container">
-      <h1>Dashboard</h1>
+      <h1>{t('overview')}</h1>
 
       {stats.error && (
         <div className="error-box">
-          <p>Error: {stats.error}</p>
+          <p>{t('error')}: {stats.error}</p>
         </div>
       )}
 
       <div className="stats-grid">
         <div className="stat-card">
-          <h3>Total Rooms</h3>
+          <h3>{t('totalRooms')}</h3>
           <p className="stat-value">{stats.totalRooms}</p>
         </div>
 
         {stats.latestBill && (
           <div className="stat-card">
-            <h3>Latest Bill</h3>
+            <h3>{t('latestBill')}</h3>
             <p className="stat-value">{stats.latestBill.billing_period}</p>
             <p className="stat-detail">
               💰 ₫{(stats.latestBill.electricity_total + stats.latestBill.water_total).toFixed(2)}
@@ -71,12 +73,12 @@ function Dashboard() {
       </div>
 
       <div className="dashboard-actions">
-        <h2>Quick Actions</h2>
+        <h2>{t('quickActions')}</h2>
         <ul>
-          <li>📋 <a href="#/rooms">Manage Rooms</a></li>
-          <li>📊 <a href="#/meters">Record Meter Readings</a></li>
-          <li>💵 <a href="#/bills">Create Bill</a></li>
-          <li>📈 <a href="#/history">View History</a></li>
+          <li>📋 <a href="#/rooms">{t('manageRooms')}</a></li>
+          <li>📊 <a href="#/meters">{t('recordMeterReadings')}</a></li>
+          <li>💵 <a href="#/bills">{t('createBill')}</a></li>
+          <li>📈 <a href="#/history">{t('viewHistory')}</a></li>
         </ul>
       </div>
     </div>
