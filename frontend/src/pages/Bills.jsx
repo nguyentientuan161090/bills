@@ -246,7 +246,7 @@ function Bills() {
               <p><strong>{t('total')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total + billDetails.bill.water_total)}</p>
               <p><strong>{t('totalElectricityKwh')}:</strong> {formatters.formatNumber(billDetails.bill.electricity_total_kwh, 2)} kWh</p>
               <p><strong>{t('totalOccupants')}:</strong> {billDetails.bill.total_occupants}</p>
-              <p><strong>{t('electricityPerPerson')}:</strong> {formatters.formatCurrency(billDetails.bill.electricity_total / billDetails.bill.total_occupants)}</p>
+              <p><strong>{t('electricityPerPerson')}:</strong> {formatters.formatNumber(billDetails.bill.electricity_total / billDetails.bill.electricity_total_kwh, 2)} ₫/kWh</p>
               <p><strong>{t('waterPerPerson')}:</strong> {formatters.formatCurrency(billDetails.bill.water_total / billDetails.bill.total_occupants)}</p>
             </div>
 

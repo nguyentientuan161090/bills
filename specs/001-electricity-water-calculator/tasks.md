@@ -301,6 +301,26 @@ All amounts displayed as Vietnamese Dong: `1,234,567 ₫`
 
 ---
 
+---
+
+## Bugfix: Electricity Price Per kWh (2026-12-09)
+
+**Issue**: Bill details showed "Điện/Người" (Electricity/Person) = 460.987 ₫  
+Calculation: `electricity_total / total_occupants` (wrong metric)
+
+**Fix**:
+- Changed label: "Điện/Người" → "Giá Điện (₫/kWh)" (EN: "Electricity Price (₫/kWh)")
+- Changed formula: `electricity_total / electricity_total_kwh` = ₫/kWh
+- Changed format: `formatCurrency()` → `formatNumber(value, 2) + " ₫/kWh"`
+
+**Result**: 3.226.910 / 874 kWh = **3.69 ₫/kWh** ✅
+
+**Files Changed**:
+- `frontend/src/pages/Bills.jsx` - Line 249
+- `frontend/src/i18n/translations.js` - Lines 41, 144
+
+---
+
 ## Next: Phase 3 Options
 
 1. **Testing** - Jest for backend, React Testing Library for frontend
